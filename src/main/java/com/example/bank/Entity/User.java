@@ -42,6 +42,8 @@ public class User {
 
     private Double Currentballance;
 
+    // private String upipin;
+
     @OneToMany(mappedBy = "user",
         cascade = CascadeType.ALL,
         fetch = FetchType.LAZY
@@ -50,6 +52,13 @@ public class User {
     private List<Transaction> transactions = new ArrayList<>();
 
 
+    // public String getUpipin() {
+    //     return upipin;
+    // }
+
+    // public void setUpipin(String upipin) {
+    //     this.upipin = upipin;
+    // }
     
     public long getId() {
         return id;

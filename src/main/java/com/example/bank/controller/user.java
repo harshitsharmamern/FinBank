@@ -6,6 +6,7 @@ import com.example.bank.Dto.CreateAccount;
 import com.example.bank.Dto.Loginrequestbody;
 import com.example.bank.Entity.Transaction;
 import com.example.bank.Entity.User;
+import com.example.bank.Exception.UserException;
 import com.example.bank.Repository.UserRepo;
 import com.example.bank.Security.JwtUtils;
 import com.example.bank.Services.UserService;
@@ -27,6 +28,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 
 
@@ -45,6 +47,9 @@ public class user {
 
     @Autowired
     private UserRepo UserRepo;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
 
 
     @GetMapping("/testing")
@@ -88,32 +93,40 @@ public class user {
    public ResponseEntity<?> createAccount(@RequestBody CreateAccount createAccount) {
     System.out.println(createAccount);
     HashMap<String, Object> response = new HashMap<>();
+    System.out.println(createAccount);
     try{
-
         CreateAccount newUser  = userService.CreateAccount(createAccount);
         
         String token = jwtUtils.generateTokenForNewUser(newUser.getAccountNumber());
         
         response.put("status", "success");
-        response.put("data", newUser);
+        response.put("data", newUser); // 
         response.put("token", token);
         return ResponseEntity.ok(response);
     }catch(Exception e){
-        throw new RuntimeException(e.getMessage());
+        // throw new RuntimeException(e.getMessage());
+        throw new UserException(e.getMessage());
         // response.put("message", e.getMessage());
         // return ResponseEntity.status(500).body(response);
     }
    }
 
    @PostMapping("/transfer-money")
-   public ResponseEntity<?> transferMoney(@RequestBody HashMap<String, Object> transferRequest) {
-    // Implement money transfer logic here
-    String fromAccount = (String) transferRequest.get("sourceAccountId");
+   public ResponseEntity<?> transferMoney(
+    @AuthenticationPrincipal UserDetails userDetails,
+    @RequestBody HashMap<String, Object> transferRequest) {
+
+    String fromAccount = userDetails.getUsername();
+    // String fromAccount = (String) transferRequest.get("sourceAccountId");
     String toAccount = (String) transferRequest.get("targetAccountId");
     Double amount = Double.valueOf(transferRequest.get("amount").toString());
+    String upiPin = (String) transferRequest.get("upiPin");
 // sourceAccountId: '',
 //         targetAccountId: '',
 //         amount: ''
+        if(!passwordEncoder.matches(upiPin, userDetails.getPassword())){
+            throw new UserException("Incorrect pin");
+        }
     try{
         HashMap<String, Object> user = userService.transferMoney(fromAccount, toAccount, amount);
     
@@ -157,18 +170,27 @@ public class user {
 
 
     @GetMapping("/balance")
-    public ResponseEntity<?> getBalance(@AuthenticationPrincipal UserDetails userDetails) {
-       // i want to get account number from jwt token
-        // Double balance = userService.getBalance(accountNumber);
+    public ResponseEntity<?> getBalance(@AuthenticationPrincipal UserDetails userDetails ,
+        @RequestParam String accountId , @RequestParam String upiPin ) {
         
+
         String accountNumber = userDetails.getUsername();
+        
 
-        Double balance = userService.getBalance(accountNumber);
-
+        User user =     UserRepo.findByAccountNumber(accountNumber).orElse(null);
+        
         HashMap<String, Object> response = new HashMap<>();
-        response.put("status", "success");
-        response.put("accountNumber", accountNumber);
-        response.put("balance", balance);
+        if(user.getPassword().equals(upiPin)){
+            Double balance = userService.getBalance(accountNumber);
+
+            response.put("status", "success");
+            response.put("accountNumber", accountNumber);
+            response.put("balance", balance);
+            
+        }else{
+            response.put("status", "failed");
+            response.put("message", "incorrect pin");
+        }
         
         return ResponseEntity.ok(response);
     }
@@ -187,12 +209,27 @@ public class user {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<?> getMethodName(@RequestParam String accountNumber) {
+    public ResponseEntity<?> getMethodName(@AuthenticationPrincipal UserDetails userDetails,
+        @RequestParam String UpiPin
+    ) {
 
+        String accountNumber = userDetails.getUsername();
+        User userdetails = UserRepo.findByAccountNumber(accountNumber).orElse(null);
         HashMap<String, Object> response = new HashMap<>();
-        List<Transaction> transactions = userService.getTransactions(accountNumber);
-        response.put("status", "success");
-        response.put("data", transactions);
+        if(userdetails==null){
+            throw new UserException("Account not found");
+        }else{
+            ///how i decode userdetails.password
+            if(!passwordEncoder.matches(UpiPin, userdetails.getPassword())){
+                throw new UserException("Incorrect pin");
+            } else{
+
+                List<Transaction> transactions = userService.getTransactions(accountNumber);
+                response.put("status", "success");
+                response.put("data", transactions);
+            }
+
+        }
         return ResponseEntity.ok(response);
     }
     

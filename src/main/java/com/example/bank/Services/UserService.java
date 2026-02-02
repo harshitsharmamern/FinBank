@@ -105,8 +105,6 @@ public class UserService implements UserServiceInterface{
         }
         if (userRepo.findByEmail(createAccount.getEmail()).isPresent()) {
             throw new UserException("Email already exists");
-            // return null;
-            // return "Email already exists";
         }
         // genrate accountnumber
         String accountNumber = pan.substring(0, 4) + phone.substring(6,10) + aadhar.substring(0,4);
