@@ -12,7 +12,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:3000", allowCredentials = "true")
 public class TransactionController {
 
     private final TransactionService transactionService;
@@ -101,6 +100,7 @@ public class TransactionController {
         List<Map<String, String>> users = userRepository.findAll().stream()
                 .map(user -> Map.of(
                         "accountNumber", user.getAccountNumber(),
+                        "role", user.getRole() != null ? user.getRole() : "NULL",
                         "email", user.getEmail() != null ? user.getEmail() : "NULL"))
                 .toList();
         return ResponseEntity.ok(users);

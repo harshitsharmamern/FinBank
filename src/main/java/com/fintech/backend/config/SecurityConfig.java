@@ -7,6 +7,7 @@ import com.fintech.backend.repository.TransactionRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -27,6 +28,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
         private final AuthenticationConfiguration authenticationConfiguration;
@@ -125,6 +127,10 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/api/audit/**"))
+                                                .authenticated()
+                                                .requestMatchers(
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/createAccount"))
                                                 .permitAll()
                                                 .requestMatchers(
@@ -137,7 +143,9 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/error"))
+                                                                                .antMatcher("/error"),
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/sw.js"))
                                                 .permitAll()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(exceptions -> exceptions
@@ -209,6 +217,16 @@ public class SecurityConfig {
 
                         jakarta.servlet.http.HttpSession session = request.getSession(false);
                         if (session != null) {
+                                String role = authentication.getAuthorities().stream()
+                                                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                                                .findFirst()
+                                                .orElse("");
+                                if (role.startsWith("ROLE_")) {
+                                        role = role.substring(5);
+                                }
+                                session.setAttribute("role", role);
+                                System.out.println("DEBUG >>> Valid Session. Role set to: " + role);
+
                                 System.out.println("DEBUG >>> SecurityContext saved. Session: " + session.getId());
                                 System.out.println("DEBUG >>> Session Contains Context: "
                                                 + (session.getAttribute("SPRING_SECURITY_CONTEXT") != null));
@@ -270,7 +288,7 @@ public class SecurityConfig {
                                 User user = new User();
                                 user.setAccountNumber("0888969441");
                                 user.setPassword(passwordEncoder.encode("admin123"));
-                                user.setRole("USER");
+                                user.setRole("ADMIN");
                                 user.setBalance(new java.math.BigDecimal("1000.00"));
                                 user.setUpiPin("1234");
                                 user.setEmail("tejasgowda943@gmail.com");

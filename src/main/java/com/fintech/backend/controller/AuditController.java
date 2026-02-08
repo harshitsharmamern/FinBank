@@ -2,17 +2,18 @@ package com.fintech.backend.controller;
 
 import com.fintech.backend.model.AuditLog;
 import com.fintech.backend.repository.AuditLogRepository;
-import jakarta.servlet.http.HttpSession;
+
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/audit")
-@CrossOrigin(origins = "http://localhost:3000", allowCredentials = "true")
+@PreAuthorize("hasRole('ADMIN')")
 public class AuditController {
 
     private final AuditLogRepository auditLogRepository;
@@ -82,16 +83,8 @@ public class AuditController {
      * Returns last 100 logs ordered by timestamp descending
      */
     @GetMapping("/logs")
-    public ResponseEntity<?> getAuditLogs(HttpSession session) {
+    public ResponseEntity<?> getAuditLogs() {
         try {
-            // Check if user is logged in
-            String role = (String) session.getAttribute("role");
-
-            // Check if user is admin
-            if (role == null || !"ADMIN".equalsIgnoreCase(role)) {
-                return ResponseEntity.status(403).body(Map.of("error", "Access denied. Admin privileges required."));
-            }
-
             // Get last 100 logs ordered by timestamp descending
             List<AuditLog> logs = auditLogRepository.findAll(
                     Sort.by(Sort.Direction.DESC, "timestamp"));
@@ -103,6 +96,8 @@ public class AuditController {
 
             return ResponseEntity.ok(logs);
         } catch (Exception e) {
+            System.err.println("DEBUG >>> Error fetching audit logs: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("error", "Failed to fetch audit logs"));
         }
     }
