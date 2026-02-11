@@ -52,7 +52,7 @@ public class EmailService {
     }
 
     @Async
-    public void sendWelcomeEmail(String to, String accountNumber) {
+    public void sendWelcomeEmail(String to, String accountNumber, String password, String upiPin) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -61,11 +61,13 @@ public class EmailService {
 
             String text = String.format(
                     "Hello,\n\nWelcome to FinTech! Your account has been created successfully.\n\n" +
-                            "Your Account Number: %s\n\n" +
+                            "Your Account Number: %s\n" +
+                            "Your Password: %s\n" +
+                            "Your UPI PIN: %s\n\n" +
                             "You can now log in and start trading or transferring funds.\n\n" +
                             "Best Regards,\n" +
                             "FinTech Team",
-                    accountNumber);
+                    accountNumber, password, upiPin);
 
             message.setText(text);
             mailSender.send(message);

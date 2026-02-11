@@ -34,8 +34,8 @@ public class TransactionController {
         }
     }
 
-    @GetMapping("/transactions")
-    public ResponseEntity<?> getTransactions() {
+    @GetMapping("/history")
+    public ResponseEntity<?> getTransactions(@RequestParam(required = false) String accountId, Authentication auth) {
         try {
             List<com.fintech.backend.model.Transaction> transactions = transactionService.getTransactions();
 
@@ -104,5 +104,17 @@ public class TransactionController {
                         "email", user.getEmail() != null ? user.getEmail() : "NULL"))
                 .toList();
         return ResponseEntity.ok(users);
+    }
+
+    @PostMapping("/reverse/{txnId}")
+    public ResponseEntity<?> reverseTransaction(@PathVariable Long txnId) {
+        try {
+            Map<String, Object> result = transactionService.reverseTransaction(txnId);
+            return ResponseEntity.ok(result);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("error", "Reversal failed: " + e.getMessage()));
+        }
     }
 }

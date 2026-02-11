@@ -33,18 +33,11 @@ public class TransactionService {
     @Transactional
     @Audited
     public Map<String, Object> transfer(Map<String, Object> payload, Authentication auth) {
-        String authAccountNumber = null;
-        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            authAccountNumber = auth.getName();
-        } else if (payload.containsKey("fromAccount")) {
-            authAccountNumber = payload.get("fromAccount").toString();
-        } else if (payload.containsKey("sourceAccountId")) { // Frontend uses this sometimes
-            authAccountNumber = payload.get("sourceAccountId").toString();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
+            throw new RuntimeException("Unauthorized: User not logged in");
         }
 
-        if (authAccountNumber == null) {
-            throw new RuntimeException("User not logged in and no sender account provided");
-        }
+        String authAccountNumber = auth.getName();
 
         // Normalize account number
         String normalizedAuthAccount = authAccountNumber;
@@ -55,14 +48,6 @@ public class TransactionService {
         final String finalSenderAccount = normalizedAuthAccount;
         User sender = userRepository.findByAccountNumber(finalSenderAccount)
                 .orElseThrow(() -> new RuntimeException("Sender account not found: " + finalSenderAccount));
-
-        // Validate UPI PIN if using fallback
-        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
-            String upiPin = payload.get("upiPin") != null ? payload.get("upiPin").toString() : null;
-            if (upiPin == null || !upiPin.equals(sender.getUpiPin())) {
-                throw new RuntimeException("Invalid or missing UPI PIN");
-            }
-        }
 
         String targetAccount = payload.get("toAccount") != null ? payload.get("toAccount").toString()
                 : (payload.get("targetAccountId") != null ? payload.get("targetAccountId").toString() : null);
@@ -212,5 +197,51 @@ public class TransactionService {
         String accountNumber = authentication.getName();
         return transactionRepository.findBySenderAccountOrReceiverAccountOrderByTimestampDesc(accountNumber,
                 accountNumber);
+    }
+
+    @Transactional
+    public Map<String, Object> reverseTransaction(Long txnId) {
+        Transaction originalTxn = transactionRepository.findById(txnId)
+                .orElseThrow(() -> new RuntimeException("Transaction not found: " + txnId));
+
+        if (!"TRANSFER".equals(originalTxn.getType())) {
+            throw new RuntimeException("Only TRANSFER transactions can be reversed");
+        }
+
+        // Logic to reverse the balances
+        String senderAccount = originalTxn.getSenderAccount();
+        String receiverAccount = originalTxn.getReceiverAccount();
+        BigDecimal amount = originalTxn.getAmount();
+
+        User originalSender = userRepository.findByAccountNumber(senderAccount)
+                .orElseThrow(() -> new RuntimeException("Original sender account not found"));
+        User originalReceiver = userRepository.findByAccountNumber(receiverAccount)
+                .orElseThrow(() -> new RuntimeException("Original receiver account not found"));
+
+        // Check if receiver has enough balance to reverse
+        if (originalReceiver.getBalance().compareTo(amount) < 0) {
+            throw new RuntimeException("Insufficient balance in recipient account to reverse this transaction");
+        }
+
+        // Reverse the balances
+        originalSender.setBalance(originalSender.getBalance().add(amount));
+        originalReceiver.setBalance(originalReceiver.getBalance().subtract(amount));
+
+        userRepository.save(originalSender);
+        userRepository.save(originalReceiver);
+
+        // Record the reversal transaction
+        Transaction reversalTxn = new Transaction();
+        reversalTxn.setSenderAccount(receiverAccount); // Reversal comes FROM the original receiver
+        reversalTxn.setReceiverAccount(senderAccount); // TO the original sender
+        reversalTxn.setAmount(amount);
+        reversalTxn.setType("REVERSAL");
+        reversalTxn.setDescription("Reversal of transaction #" + txnId);
+        transactionRepository.save(reversalTxn);
+
+        return Map.of(
+                "message", "Transaction reversed successfully",
+                "reversalId", reversalTxn.getId(),
+                "newBalance", originalSender.getBalance());
     }
 }

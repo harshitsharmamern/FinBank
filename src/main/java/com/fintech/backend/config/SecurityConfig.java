@@ -77,14 +77,6 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/ai/**"))
-                                                .permitAll()
-                                                .requestMatchers(
-                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/chat"))
-                                                .permitAll()
-                                                .requestMatchers(
-                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/api/debug/**"))
                                                 .permitAll()
                                                 .requestMatchers(
@@ -93,29 +85,25 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/portfolio"),
+                                                                                .antMatcher("/api/account/register"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/portfolio/**"))
+                                                                                .antMatcher("/account"),
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/account/**"))
                                                 .permitAll()
                                                 .requestMatchers(
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/api/audit/**"),
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/api/chat"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/api/balance"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/balance/**"))
-                                                .permitAll()
-                                                .requestMatchers(
+                                                                                .antMatcher("/api/balance/**"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/metrics/**"))
-                                                .permitAll()
-                                                .requestMatchers(
+                                                                                .antMatcher("/api/portfolio"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/balance"))
-                                                .permitAll()
-                                                .requestMatchers(
-                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/account/register"))
-                                                .permitAll()
-                                                .requestMatchers(
+                                                                                .antMatcher("/api/portfolio/**"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/api/trade/**"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
@@ -123,11 +111,13 @@ public class SecurityConfig {
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/api/analytics/**"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/transfer"))
-                                                .permitAll()
-                                                .requestMatchers(
+                                                                                .antMatcher("/api/transfer"),
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/api/audit/**"))
+                                                                                .antMatcher("/api/history"),
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/api/metrics/**"),
+                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
+                                                                                .antMatcher("/loggedin_user"))
                                                 .authenticated()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
@@ -136,10 +126,6 @@ public class SecurityConfig {
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher
                                                                                 .antMatcher("/createAccount/**"))
-                                                .permitAll()
-                                                .requestMatchers(
-                                                                org.springframework.security.web.util.matcher.AntPathRequestMatcher
-                                                                                .antMatcher("/loggedin_user"))
                                                 .permitAll()
                                                 .requestMatchers(
                                                                 org.springframework.security.web.util.matcher.AntPathRequestMatcher

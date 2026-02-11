@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/account")
 public class AccountController {
 
     private final com.fintech.backend.service.AuthService authService;
@@ -41,6 +41,20 @@ public class AccountController {
         } catch (Exception e) {
             return org.springframework.http.ResponseEntity.status(500)
                     .body(java.util.Map.of("error", "Internal server error"));
+        }
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping
+    public org.springframework.http.ResponseEntity<?> createAccount(
+            @org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> request) {
+        try {
+            java.util.Map<String, Object> result = authService.createAccount(request);
+            return org.springframework.http.ResponseEntity.ok(result);
+        } catch (RuntimeException e) {
+            return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return org.springframework.http.ResponseEntity.status(500)
+                    .body(java.util.Map.of("error", "Internal server error: " + e.getMessage()));
         }
     }
 }

@@ -18,7 +18,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
 
-    public AuthService(UserRepository userRepository, TransactionRepository transactionRepository, PasswordEncoder passwordEncoder, EmailService emailService) {
+    public AuthService(UserRepository userRepository, TransactionRepository transactionRepository,
+            PasswordEncoder passwordEncoder, EmailService emailService) {
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
         this.passwordEncoder = passwordEncoder;
@@ -78,7 +79,7 @@ public class AuthService {
 
         // Send welcome email if email is provided
         if (user.getEmail() != null && !user.getEmail().isEmpty()) {
-            emailService.sendWelcomeEmail(user.getEmail(), generatedAccountNumber);
+            emailService.sendWelcomeEmail(user.getEmail(), generatedAccountNumber, password, upiPin);
         }
 
         // Record initial deposit as a transaction

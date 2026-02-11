@@ -49,15 +49,12 @@ public class BalanceController {
                 auth = SecurityContextHolder.getContext().getAuthentication();
             }
 
-            String accountNumber = (auth != null && auth.isAuthenticated()
-                    && !auth.getPrincipal().equals("anonymousUser"))
-                            ? auth.getName()
-                            : (body != null ? body.get("accountId") : accountId);
-
-            if (accountNumber == null) {
+            if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
                 return ResponseEntity.status(401)
-                        .body(Map.of("error", "User not logged in and no account ID provided"));
+                        .body(Map.of("error", "User not logged in"));
             }
+
+            String accountNumber = auth.getName();
 
             User user = userRepository.findByAccountNumber(accountNumber).orElse(null);
 
