@@ -12,6 +12,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.ParameterizedTypeReference;
 
 @Service
 public class OpenAIService {
@@ -147,18 +148,26 @@ public class OpenAIService {
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
         try {
-            ResponseEntity<Map> response = restTemplate.exchange(apiUrl, HttpMethod.POST, entity, Map.class);
+            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                    apiUrl,
+                    HttpMethod.POST,
+                    entity,
+                    new ParameterizedTypeReference<Map<String, Object>>() {
+                    });
             Map<String, Object> responseBody = response.getBody();
 
             if (responseBody != null && responseBody.containsKey("choices")) {
+                @SuppressWarnings("unchecked")
                 List<Map<String, Object>> choices = (List<Map<String, Object>>) responseBody.get("choices");
                 if (!choices.isEmpty()) {
                     Map<String, Object> choice = choices.get(0);
+                    @SuppressWarnings("unchecked")
                     Map<String, Object> messageContent = (Map<String, Object>) choice.get("message");
                     return (String) messageContent.get("content");
                 }
             }
             return "No response from AI.";
+
         } catch (Exception e) {
             e.printStackTrace();
             return "Error calling AI service: " + e.getMessage();

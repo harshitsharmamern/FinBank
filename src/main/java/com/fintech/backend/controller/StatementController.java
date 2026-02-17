@@ -30,7 +30,10 @@ public class StatementController {
      * Generate and download monthly statement PDF
      */
     @GetMapping("/monthly")
-    public ResponseEntity<?> downloadMonthlyStatement(HttpSession session) {
+    public ResponseEntity<?> downloadMonthlyStatement(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String startDate,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String endDate,
+            HttpSession session) {
         try {
             // Check if user is logged in
             String accountNumber = (String) session.getAttribute("accountNumber");
@@ -40,7 +43,7 @@ public class StatementController {
             }
 
             // Generate PDF
-            byte[] pdfBytes = statementService.generateMonthlyStatement(accountNumber);
+            byte[] pdfBytes = statementService.generateMonthlyStatement(accountNumber, startDate, endDate);
 
             // Set headers for PDF download
             HttpHeaders headers = new HttpHeaders();

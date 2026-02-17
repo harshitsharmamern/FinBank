@@ -266,6 +266,7 @@ public class SecurityConfig {
                                 user.setRole("ADMIN");
                                 user.setBalance(new java.math.BigDecimal("5000.00"));
                                 user.setUpiPin("1234");
+                                user.setName("Admin User");
                                 userRepository.save(user);
                                 System.out.println("DEBUG >>> Test user 0458530329 seeded successfully.");
                         }
@@ -278,6 +279,7 @@ public class SecurityConfig {
                                 user.setBalance(new java.math.BigDecimal("1000.00"));
                                 user.setUpiPin("1234");
                                 user.setEmail("tejasgowda943@gmail.com");
+                                user.setName("Tejas Gowda");
                                 userRepository.save(user);
                                 System.out.println("DEBUG >>> Test user 0888969441 seeded successfully.");
                         }

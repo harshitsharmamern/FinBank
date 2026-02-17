@@ -49,8 +49,8 @@ public class AuthController {
 
             Map<String, Object> userData = new HashMap<>();
             userData.put("accountNumber", user.getAccountNumber());
-            userData.put("username", user.getAccountNumber()); // As per previous context, username might be the account
-                                                               // number or similar
+            userData.put("username", user.getAccountNumber());
+            userData.put("name", user.getName());
             userData.put("balance", user.getBalance());
             userData.put("phoneNumber", user.getPhoneNumber());
             userData.put("role", user.getRole() != null ? user.getRole() : "USER");

@@ -1,7 +1,9 @@
 package com.fintech.backend.service;
 
 import com.fintech.backend.model.User;
+import com.fintech.backend.model.Transaction;
 import com.fintech.backend.repository.UserRepository;
+import com.fintech.backend.repository.TransactionRepository;
 import com.itextpdf.kernel.colors.ColorConstants;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
@@ -22,85 +24,116 @@ import java.time.format.DateTimeFormatter;
 @Service
 public class StatementService {
 
-    private final UserRepository userRepository;
+        private final UserRepository userRepository;
+        private final TransactionRepository transactionRepository;
 
-    public StatementService(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+        public StatementService(UserRepository userRepository, TransactionRepository transactionRepository) {
+                this.userRepository = userRepository;
+                this.transactionRepository = transactionRepository;
+        }
 
-    /**
-     * Generate a PDF statement for the user's account
-     * 
-     * @param accountNumber The user's account number
-     * @return PDF as byte array
-     */
-    public byte[] generateMonthlyStatement(String accountNumber) throws Exception {
-        User user = userRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        /**
+         * Generate a PDF statement for the user's account
+         * 
+         * @param accountNumber The user's account number
+         * @return PDF as byte array
+         */
+        public byte[] generateMonthlyStatement(String accountNumber, String startDateStr, String endDateStr)
+                        throws Exception {
+                User user = userRepository.findByAccountNumber(accountNumber)
+                                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        PdfWriter writer = new PdfWriter(baos);
-        PdfDocument pdfDoc = new PdfDocument(writer);
-        Document document = new Document(pdfDoc);
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                PdfWriter writer = new PdfWriter(baos);
+                PdfDocument pdfDoc = new PdfDocument(writer);
+                Document document = new Document(pdfDoc);
 
-        // Add header
-        Paragraph header = new Paragraph("MONTHLY ACCOUNT STATEMENT")
-                .setFontSize(20)
-                .setBold()
-                .setTextAlignment(TextAlignment.CENTER);
-        document.add(header);
+                // Add header
+                Paragraph header = new Paragraph("MONTHLY ACCOUNT STATEMENT")
+                                .setFontSize(20)
+                                .setBold()
+                                .setTextAlignment(TextAlignment.CENTER);
+                document.add(header);
 
-        document.add(new Paragraph("\n"));
+                document.add(new Paragraph("\n"));
 
-        // Account details
-        LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusDays(30);
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy");
+                // Account details
+                LocalDate startDate;
+                LocalDate endDate;
+                if (startDateStr != null && endDateStr != null) {
+                        startDate = LocalDate.parse(startDateStr);
+                        endDate = LocalDate.parse(endDateStr);
+                } else {
+                        endDate = LocalDate.now();
+                        startDate = endDate.minusDays(30);
+                }
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
-        document.add(new Paragraph("Account Number: " + user.getAccountNumber()).setBold());
-        document.add(
-                new Paragraph("Statement Period: " + startDate.format(formatter) + " to " + endDate.format(formatter)));
-        document.add(new Paragraph(
-                "Current Balance: ₹" + (user.getBalance() != null ? user.getBalance() : BigDecimal.ZERO)));
-        document.add(new Paragraph(
-                "Generated On: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"))));
+                document.add(new Paragraph("Account Number: " + user.getAccountNumber()).setBold());
+                document.add(
+                                new Paragraph("Statement Period: " + startDate.format(formatter) + " to "
+                                                + endDate.format(formatter)));
+                document.add(new Paragraph(
+                                "Current Balance: ₹"
+                                                + (user.getBalance() != null ? user.getBalance() : BigDecimal.ZERO)));
+                document.add(new Paragraph(
+                                "Generated On: " + LocalDateTime.now()
+                                                .format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"))));
 
-        document.add(new Paragraph("\n"));
+                document.add(new Paragraph("\n"));
 
-        // Transaction table
-        Table table = new Table(UnitValue.createPercentArray(new float[] { 2, 2, 3, 2 }));
-        table.setWidth(UnitValue.createPercentValue(100));
+                // Transaction table
+                Table table = new Table(UnitValue.createPercentArray(new float[] { 2, 2, 3, 2 }));
+                table.setWidth(UnitValue.createPercentValue(100));
 
-        // Table headers
-        table.addHeaderCell(
-                new Cell().add(new Paragraph("Date").setBold()).setBackgroundColor(ColorConstants.LIGHT_GRAY));
-        table.addHeaderCell(
-                new Cell().add(new Paragraph("Type").setBold()).setBackgroundColor(ColorConstants.LIGHT_GRAY));
-        table.addHeaderCell(
-                new Cell().add(new Paragraph("Description").setBold()).setBackgroundColor(ColorConstants.LIGHT_GRAY));
-        table.addHeaderCell(
-                new Cell().add(new Paragraph("Amount").setBold()).setBackgroundColor(ColorConstants.LIGHT_GRAY));
+                // Table headers
+                table.addHeaderCell(
+                                new Cell().add(new Paragraph("Date").setBold())
+                                                .setBackgroundColor(ColorConstants.LIGHT_GRAY));
+                table.addHeaderCell(
+                                new Cell().add(new Paragraph("Type").setBold())
+                                                .setBackgroundColor(ColorConstants.LIGHT_GRAY));
+                table.addHeaderCell(
+                                new Cell().add(new Paragraph("Description").setBold())
+                                                .setBackgroundColor(ColorConstants.LIGHT_GRAY));
+                table.addHeaderCell(
+                                new Cell().add(new Paragraph("Amount").setBold())
+                                                .setBackgroundColor(ColorConstants.LIGHT_GRAY));
 
-        // Sample transaction data (in a real app, fetch from transaction repository)
-        // For now, add a placeholder row
-        table.addCell(new Cell().add(new Paragraph(LocalDate.now().format(formatter))));
-        table.addCell(new Cell().add(new Paragraph("Opening Balance")));
-        table.addCell(new Cell().add(new Paragraph("Account opening balance")));
-        table.addCell(
-                new Cell().add(new Paragraph("₹" + (user.getBalance() != null ? user.getBalance() : BigDecimal.ZERO))));
+                // Fetch real transactions
+                java.util.List<Transaction> transactions = transactionRepository
+                                .findBySenderAccountOrReceiverAccountAndTimestampBetween(accountNumber, accountNumber,
+                                                startDate.atStartOfDay(), endDate.atTime(java.time.LocalTime.MAX));
 
-        document.add(table);
+                for (Transaction tx : transactions) {
+                        table.addCell(new Cell().add(new Paragraph(tx.getTimestamp().format(formatter))));
+                        table.addCell(new Cell().add(new Paragraph(tx.getType())));
+                        table.addCell(new Cell()
+                                        .add(new Paragraph(tx.getDescription() != null ? tx.getDescription() : "-")));
 
-        document.add(new Paragraph("\n"));
+                        boolean isReceiver = tx.getReceiverAccount().equals(accountNumber);
+                        String prefix = isReceiver ? "+" : "-";
+                        table.addCell(new Cell().add(new Paragraph(prefix + "₹"
+                                        + tx.getAmount().setScale(2, java.math.RoundingMode.HALF_UP))));
+                }
 
-        // Footer
-        document.add(new Paragraph("This is a computer-generated statement and does not require a signature.")
-                .setFontSize(8)
-                .setTextAlignment(TextAlignment.CENTER)
-                .setItalic());
+                if (transactions.isEmpty()) {
+                        table.addCell(new Cell(1, 4).add(new Paragraph("No transactions found for this period.")
+                                        .setTextAlignment(TextAlignment.CENTER)));
+                }
 
-        document.close();
+                document.add(table);
 
-        return baos.toByteArray();
-    }
+                document.add(new Paragraph("\n"));
+
+                // Footer
+                document.add(new Paragraph("This is a computer-generated statement and does not require a signature.")
+                                .setFontSize(8)
+                                .setTextAlignment(TextAlignment.CENTER)
+                                .setItalic());
+
+                document.close();
+
+                return baos.toByteArray();
+        }
 }
